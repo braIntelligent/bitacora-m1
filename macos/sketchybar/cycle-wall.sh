@@ -15,7 +15,7 @@ case "$dir" in
 esac
 w="${files[$idx]}"
 echo "$w" > "$HOME/.cache/wall"
-osascript -e "tell application \"System Events\" to tell every desktop to set picture to \"$w\"" 2>/dev/null
+"$HOME/.config/sketchybar/wall-todos.py" "$w" &   # todos los Spaces de una vez (ver wall-todos.py)
 
 nombre=$(basename "$w"); nombre="${nombre%.*}"   # sin extension
 "$SB" --set picker drawing=on label="◀ $nombre ▶" \

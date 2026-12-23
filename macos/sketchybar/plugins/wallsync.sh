@@ -13,4 +13,4 @@ case "$SENDER" in
   display_change) sleep 2 ;;   # esperar a que la pantalla termine de montarse
   *) exit 0 ;;
 esac
-osascript -e "tell application \"System Events\" to tell every desktop to set picture to \"$w\"" >/dev/null 2>&1
+"$HOME/.config/sketchybar/wall-todos.py" "$w"
