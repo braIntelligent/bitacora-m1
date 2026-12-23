@@ -1,6 +1,9 @@
 #!/bin/sh
 # Instala el entorno macOS de bitacora-m1 en un Mac con Apple Silicon:
-# AeroSpace + SketchyBar + JankyBorders + kitty + zsh + nvim (+ Kali en OrbStack).
+# yabai + skhd + SketchyBar + JankyBorders + kitty + zsh + nvim (+ Kali en OrbStack).
+#
+# yabai necesita SIP parcialmente desactivado para su scripting addition: ver los
+# pasos manuales al final (y macos/README.md).
 #
 # Uso, desde la carpeta del repositorio:
 #     sh macos/instalar.sh                     todo: apps, herramientas, config y autostart
@@ -16,7 +19,10 @@
 set -eu
 
 # ------------------------------------------------------------------ versiones
-AEROSPACE_VER=v0.21.3-Beta
+YABAI_REPO=https://github.com/liam-mackie/yabai.git   # fork con soporte de macOS 27 (revisado)
+YABAI_TAG=v7.1.25-liam.1
+SKHD_VER=v0.3.9
+CERT=bitacora-codesign                                 # firma propia: Accesibilidad sobrevive recompilaciones
 KITTY_VER=0.49.2
 SKETCHYBAR_VER=v2.24.1
 BORDERS_VER=v1.9.0
@@ -122,7 +128,7 @@ enlazar() {
 
 # ------------------------------------------------------------------ apps y herramientas
 if [ "$APPS" = 1 ]; then
-    paso "Xcode Command Line Tools (para compilar SketchyBar y JankyBorders)"
+    paso "Xcode Command Line Tools (para compilar yabai, skhd, SketchyBar y JankyBorders)"
     if ! xcode-select -p >/dev/null 2>&1; then
         xcode-select --install || true
         echo "Termina la instalación de las Command Line Tools y vuelve a correr este script."
@@ -130,15 +136,39 @@ if [ "$APPS" = 1 ]; then
     fi
     aviso "ok"
 
-    paso "AeroSpace $AEROSPACE_VER"
-    if [ -d /Applications/AeroSpace.app ] && [ -x "$BIN/aerospace" ]; then
+    paso "Certificado de firma $CERT (autofirmado, en el llavero de sesión)"
+    if security find-identity -p codesigning | grep -q "\"$CERT\""; then
+        aviso "ya existe"
+    else
+        printf '[req]\ndistinguished_name=dn\nx509_extensions=ext\nprompt=no\n[dn]\nCN=%s\n[ext]\nbasicConstraints=critical,CA:false\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=critical,codeSigning\n' "$CERT" > "$TMP/cert.cnf"
+        openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -config "$TMP/cert.cnf" -keyout "$TMP/k.pem" -out "$TMP/c.pem" 2>/dev/null
+        openssl pkcs12 -export -legacy -inkey "$TMP/k.pem" -in "$TMP/c.pem" -out "$TMP/c.p12" -passout pass:tmp 2>/dev/null \
+            || openssl pkcs12 -export -inkey "$TMP/k.pem" -in "$TMP/c.pem" -out "$TMP/c.p12" -passout pass:tmp
+        security import "$TMP/c.p12" -k "$HOME/Library/Keychains/login.keychain-db" -P tmp -T /usr/bin/codesign >/dev/null
+        aviso "creado"
+    fi
+
+    paso "yabai $YABAI_TAG (fork compilado + parches de macos/yabai/parches)"
+    if [ -x "$BIN/yabai" ]; then
+        aviso "ya instalado ($("$BIN/yabai" --version))"
+    else
+        git -c advice.detachedHead=false clone -q --branch "$YABAI_TAG" "$YABAI_REPO" "$TMP/yabai"
+        for parche in "$AQUI"/yabai/parches/*.patch; do
+            git -C "$TMP/yabai" apply "$parche" && aviso "parche: $(basename "$parche")"
+        done
+        make -C "$TMP/yabai" install >/dev/null
+        install -m 755 "$TMP/yabai/bin/yabai" "$BIN/yabai"
+        codesign -fs "$CERT" -i com.asmvik.yabai "$BIN/yabai" 2>/dev/null
+    fi
+
+    paso "skhd $SKHD_VER (compilado)"
+    if [ -x "$BIN/skhd" ]; then
         aviso "ya instalado"
     else
-        bajar "https://github.com/nikitabobko/AeroSpace/releases/download/$AEROSPACE_VER/AeroSpace-$AEROSPACE_VER.zip" "$TMP/aero.zip"
-        unzip -q "$TMP/aero.zip" -d "$TMP/aero"
-        ditto "$(find "$TMP/aero" -maxdepth 2 -name AeroSpace.app | head -1)" /Applications/AeroSpace.app
-        install -m 755 "$(find "$TMP/aero" -type f -path '*/bin/aerospace' | head -1)" "$BIN/aerospace"
-        xattr -dr com.apple.quarantine /Applications/AeroSpace.app 2>/dev/null || true
+        git -c advice.detachedHead=false clone -q --depth=1 --branch "$SKHD_VER" https://github.com/asmvik/skhd.git "$TMP/skhd"
+        make -C "$TMP/skhd" install >/dev/null
+        install -m 755 "$TMP/skhd/bin/skhd" "$BIN/skhd"
+        codesign -fs "$CERT" -i com.koekeishiya.skhd "$BIN/skhd" 2>/dev/null
     fi
 
     paso "kitty $KITTY_VER"
@@ -202,7 +232,8 @@ fi
 
 # ------------------------------------------------------------------ config (symlinks al repo)
 paso "Config enlazada al repo"
-enlazar "$AQUI/aerospace"   "$HOME/.config/aerospace"
+enlazar "$AQUI/yabai"       "$HOME/.config/yabai"
+enlazar "$AQUI/skhd"        "$HOME/.config/skhd"
 enlazar "$AQUI/sketchybar"  "$HOME/.config/sketchybar"
 enlazar "$AQUI/kitty"       "$HOME/.config/kitty"
 enlazar "$AQUI/borders"     "$HOME/.config/borders"
@@ -211,12 +242,8 @@ enlazar "$AQUI/zsh/zshrc"   "$HOME/.zshrc"
 enlazar "$AQUI/zsh/p10k.zsh" "$HOME/.p10k.zsh"
 enlazar "$AQUI/zsh/lab.zsh" "$HOME/.config/lab.zsh"
 mkdir -p "$HOME/Pictures/wallpapers"
-# Alt+B reescribe gaps.outer.top en aerospace.toml; este filtro (ver .gitattributes)
-# hace que git lo vea siempre como 36 y no aparezca como cambio
-if [ -d "$RAIZ/.git" ]; then
-    git -C "$RAIZ" config filter.gapbarra.clean "sed -E 's/^(gaps\\.outer\\.top =).*/\\1        36/'"
-    git -C "$RAIZ" config filter.gapbarra.smudge cat
-fi
+# Mission Control: que macOS no reordene los Spaces (rompe Alt+1..5)
+defaults write com.apple.dock mru-spaces -bool false
 
 paso "Tema inicial"
 if [ -f "$AQUI/sketchybar/colors.sh" ] && [ -f "$AQUI/kitty/theme.conf" ]; then
@@ -230,10 +257,9 @@ fi
 if [ "$AGENTES" = 1 ]; then
     paso "Autostart (LaunchAgents)"
     dominio="gui/$(id -u)"
-    for p in aerospace sketchybar borders; do
-        label="com.bitacora.$p"
+    for label in com.asmvik.yabai com.koekeishiya.skhd com.bitacora.sketchybar com.bitacora.borders; do
         dst="$HOME/Library/LaunchAgents/$label.plist"
-        sed "s#__HOME__#$HOME#g" "$AQUI/launchagents/$label.plist" > "$TMP/$label.plist"
+        sed "s#__HOME__#$HOME#g; s#__USER__#$(id -un)#g" "$AQUI/launchagents/$label.plist" > "$TMP/$label.plist"
         if [ -f "$dst" ] && cmp -s "$TMP/$label.plist" "$dst" && launchctl print "$dominio/$label" >/dev/null 2>&1; then
             aviso "ok  $label"
             continue
@@ -262,8 +288,13 @@ fi
 
 # ------------------------------------------------------------------ a mano
 paso "Listo. Falta lo que macOS no deja automatizar:"
-aviso "1. Ajustes > Privacidad y seguridad > Accesibilidad: activa AeroSpace (y kitty si lo pide)."
-aviso "2. Ajustes > Escritorio y Dock: desactiva 'Las pantallas tienen Spaces separados' y cierra sesión."
-aviso "3. Fondos: copia tus imágenes a ~/Pictures/wallpapers (Alt+Shift+W para elegir)."
-aviso "4. Abre una kitty nueva: el prompt y nvim terminan de instalarse solos la primera vez."
+aviso "1. Accesibilidad (Ajustes > Privacidad y seguridad): agrega ~/.local/bin/yabai y ~/.local/bin/skhd."
+aviso "2. Escritorio y Dock: ACTIVA 'Las pantallas tienen Spaces separados' (yabai lo necesita)."
+aviso "3. SIP parcial, desde recoveryOS (mantén el botón de encendido > Opciones > Terminal):"
+aviso "     csrutil enable --without fs --without debug --without nvram"
+aviso "   y de vuelta en macOS:  sudo nvram boot-args=-arm64e_preview_abi  y reinicia."
+aviso "4. sudo sin clave solo para cargar el scripting addition (repetir si recompilas yabai):"
+aviso "     echo \"$(id -un) ALL=(root) NOPASSWD: sha256:\$(shasum -a 256 $BIN/yabai | cut -d' ' -f1) $BIN/yabai --load-sa\" | sudo tee /private/etc/sudoers.d/yabai"
+aviso "5. Fondos: copia tus imágenes a ~/Pictures/wallpapers (Alt+Shift+W para elegir)."
+aviso "6. Abre una kitty nueva: el prompt y nvim terminan de instalarse solos la primera vez."
 [ "$APPS" = 1 ] && open "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility" 2>/dev/null || true

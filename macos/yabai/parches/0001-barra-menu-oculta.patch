@@ -1,0 +1,39 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: braIntelligent <118767387+braIntelligent@users.noreply.github.com>
+Subject: [PATCH] =?UTF-8?q?detectar=20barra=20de=20men=C3=BA=20oculta=20en?=
+ =?UTF-8?q?=20macOS=2026+=20(AutoHideMenuBarOption)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ src/display_manager.c | 13 ++++++++++++-
+ 1 file changed, 12 insertions(+), 1 deletion(-)
+
+diff --git a/src/display_manager.c b/src/display_manager.c
+index c460b8f..9c94c4f 100644
+--- a/src/display_manager.c
++++ b/src/display_manager.c
+@@ -298,7 +298,18 @@ bool display_manager_menu_bar_hidden(void)
+ {
+     int status = 0;
+     SLSGetMenuBarAutohideEnabled(g_connection, &status);
+-    return status;
++    if (status) return true;
++
++    //
++    // NOTE(bitacora): desde macOS 26 "Ocultar la barra de menús automáticamente" vive en
++    // com.apple.controlcenter AutoHideMenuBarOption (0 = Siempre) y SkyLight sigue
++    // reportando 0, así que yabai reservaba la altura de la barra aunque estuviera oculta.
++    //
++
++    Boolean valid = false;
++    CFPreferencesAppSynchronize(CFSTR("com.apple.controlcenter"));
++    CFIndex option = CFPreferencesGetAppIntegerValue(CFSTR("AutoHideMenuBarOption"), CFSTR("com.apple.controlcenter"), &valid);
++    return valid && option == 0;
+ }
+ 
+ CGRect display_manager_menu_bar_rect(uint32_t did)
+-- 
+2.56.0
+

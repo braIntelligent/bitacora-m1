@@ -1,0 +1,68 @@
+#!/bin/bash
+
+# =========================================
+# SCRIPTING ADDITION (necesita SIP parcial + sudoers.d/yabai)
+# =========================================
+
+# Recargar el SA cada vez que el Dock se reinicia (si no, mover/crear spaces falla)
+yabai -m signal --add event=dock_did_restart action="sudo yabai --load-sa"
+sudo yabai --load-sa
+
+# =========================================
+# GENERAL
+# =========================================
+
+yabai -m config layout bsp
+yabai -m config split_ratio 0.50
+yabai -m config window_placement second_child
+yabai -m config auto_balance off
+
+# =========================================
+# GAPS
+# =========================================
+
+yabai -m config window_gap 2
+
+yabai -m config top_padding 2
+yabai -m config bottom_padding 2
+yabai -m config left_padding 2
+yabai -m config right_padding 2
+
+# Espacio reservado para sketchybar (bar-toggle.sh lo alterna con "off")
+# 36 + top_padding 2 = 38 = justo bajo sketchybar (la barra de menú va oculta; ver macos/yabai/parches)
+yabai -m config external_bar all:36:0
+
+# =========================================
+# MOUSE
+# =========================================
+
+yabai -m config mouse_follows_focus off
+yabai -m config focus_follows_mouse off
+
+# =========================================
+# REGLAS: apps que flotan
+# =========================================
+
+yabai -m rule --add app="^(System Settings|Ajustes del Sistema|System Information|Información del Sistema|Calculator|Calculadora|Archive Utility|Utilidad de Archivos|Activity Monitor|Monitor de Actividad)$" manage=off
+yabai -m rule --add app="^kitty$" title="^quick-access-terminal$" manage=off
+
+# =========================================
+# SKETCHYBAR: avisar cambios de ventanas para los dots
+# =========================================
+
+for ev in window_created window_destroyed window_minimized window_deminimized application_hidden application_visible space_changed; do
+    yabai -m signal --add event=$ev label=sb_$ev action="sketchybar --trigger yabai_windows_change"
+done
+
+# =========================================
+# ASEGURAR 5 SPACES
+# =========================================
+
+# Máximo 4 intentos: si el SA falla, --create puede devolver 0 sin crear nada
+for _ in 1 2 3 4; do
+    [ "$(yabai -m query --spaces --display | jq 'length')" -ge 5 ] && break
+    yabai -m space --create || break
+    sleep 0.3
+done
+
+echo "yabai configuration loaded"

@@ -67,7 +67,11 @@ SketchyBar de barra, y la misma terminal y los mismos temas que usaba en Linux.
 Mismo flujo, misma estética, cero máquinas virtuales, cero batería extra.
 Funcionaba. Pero seguía siendo macOS, y lo que yo quería era Linux.
 
-![macOS con AeroSpace, SketchyBar y la barra de laboratorio](capturas/macos.png)
+Hoy esta etapa corre con **yabai + skhd** en vez de AeroSpace: los Spaces
+reales de macOS, atajos al estilo sxhkd y un fork de yabai compilado y
+parchado para macOS 27.
+
+![macOS con yabai, SketchyBar y la barra de laboratorio](capturas/macos.png)
 
 → [`macos/`](macos/)
 
@@ -157,11 +161,11 @@ sh macos/instalar.sh                    # apps, herramientas, config y autostart
 sh macos/instalar.sh --kali attacker    # además, Kali en OrbStack con el mismo zsh y nvim
 ```
 
-Instala AeroSpace, kitty y OrbStack, compila SketchyBar y JankyBorders, baja
+Instala kitty y OrbStack, compila yabai, skhd, SketchyBar y JankyBorders, baja
 las herramientas de terminal con versiones fijas y deja la config **enlazada a
 este repo**: lo que cambies en `~/.config` aparece en `git status`, listo para
 el commit. Se puede repetir sin romper nada. Lo único que queda a mano es lo
-que macOS no deja automatizar (el permiso de Accesibilidad para AeroSpace).
+que macOS no deja automatizar (Accesibilidad, SIP parcial y sudoers para yabai).
 Los detalles y las opciones están en [`macos/`](macos/).
 
 Además, para cualquier etapa:
@@ -193,7 +197,7 @@ Nada de esto existiría sin el trabajo de otras personas:
 
 **Las herramientas de cada etapa**
 - [Hyprland](https://github.com/hyprwm/Hyprland), [bspwm](https://github.com/baskerville/bspwm) y [polybar](https://github.com/polybar/polybar) en Linux.
-- [AeroSpace](https://github.com/nikitabobko/AeroSpace) de Nikita Bobko, y [SketchyBar](https://github.com/FelixKratz/SketchyBar) y [JankyBorders](https://github.com/FelixKratz/JankyBorders) de Felix Kratz, en macOS.
+- [yabai](https://github.com/asmvik/yabai) y [skhd](https://github.com/asmvik/skhd) de Åsmund Vikane (y el fork de [liam-mackie](https://github.com/liam-mackie/yabai) para macOS 27), [AeroSpace](https://github.com/nikitabobko/AeroSpace) de Nikita Bobko en su momento, y [SketchyBar](https://github.com/FelixKratz/SketchyBar) y [JankyBorders](https://github.com/FelixKratz/JankyBorders) de Felix Kratz, en macOS.
 - [kitty](https://github.com/kovidgoyal/kitty), [fastfetch](https://github.com/fastfetch-cli/fastfetch), [Neovim](https://github.com/neovim/neovim) y [powerlevel10k](https://github.com/romkatv/powerlevel10k) en todas.
 
 **Aprendizaje e inspiración**
