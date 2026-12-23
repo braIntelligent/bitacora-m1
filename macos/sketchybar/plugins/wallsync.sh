@@ -1,8 +1,16 @@
 #!/usr/bin/env bash
-# Al conectar/desconectar una pantalla (iPad Sidecar, monitor), reaplica el fondo actual
-# a todas: macOS le pone a la pantalla nueva el último fondo que recordaba para ella.
-[ "$SENDER" = "display_change" ] || exit 0
+# Mantiene el mismo fondo en todos los Spaces y pantallas. AppleScript solo cambia el
+# fondo del Space visible, así que:
+#   - space_change: si el Space al que llegaste tiene otro fondo, le pone el actual
+#   - display_change: al conectar/desconectar una pantalla (iPad Sidecar, monitor)
+#     reaplica el fondo; macOS le pone el último que recordaba para ella
 w=$(cat "$HOME/.cache/wall" 2>/dev/null)
 [ -f "$w" ] || exit 0
-sleep 2   # esperar a que la pantalla termine de montarse (si no, macOS pisa el cambio)
+case "$SENDER" in
+  space_change)
+    actual=$(osascript -e 'tell application "System Events" to get picture of every desktop' 2>/dev/null)
+    [ "$actual" = "$w" ] && exit 0 ;;
+  display_change) sleep 2 ;;   # esperar a que la pantalla termine de montarse
+  *) exit 0 ;;
+esac
 osascript -e "tell application \"System Events\" to tell every desktop to set picture to \"$w\"" >/dev/null 2>&1

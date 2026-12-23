@@ -44,14 +44,15 @@ sketchybar --add item picker center \
                  background.drawing=on
 
 # ---- centro: workspaces (dots) ----
-sketchybar --add event aerospace_workspace_change
+# yabai dispara yabai_windows_change (ver yabairc); space_change es nativo
+sketchybar --add event yabai_windows_change
 for i in 1 2 3 4 5; do
   sketchybar --add item space.$i center \
              --set space.$i icon.drawing=off label.font="$FONT:Bold:13.0" \
                    update_freq=30 \
-                   click_script="$HOME/.local/bin/aerospace workspace $i" \
-                   script="$PLUGIN_DIR/aerospace.sh $i" \
-             --subscribe space.$i aerospace_workspace_change front_app_switched
+                   click_script="$HOME/.local/bin/yabai -m space --focus $i" \
+                   script="$PLUGIN_DIR/yabai.sh $i" \
+             --subscribe space.$i space_change yabai_windows_change front_app_switched
 done
 
 # ---- derecha: reloj (siempre) + grupo sys (battery memory cpu) + grupo lab (target) ----
@@ -66,7 +67,7 @@ sketchybar --add item clock   right --set clock   update_freq=10 script="$PLUGIN
 
 # fondo: reaplicar ~/.cache/wall al conectar/desconectar pantallas (iPad)
 sketchybar --add item wallsync left --set wallsync drawing=off updates=on script="$PLUGIN_DIR/wallsync.sh" \
-           --subscribe wallsync display_change
+           --subscribe wallsync display_change space_change
 
 # estado inicial = lab
 echo lab > "$HOME/.config/sketchybar/mode"
