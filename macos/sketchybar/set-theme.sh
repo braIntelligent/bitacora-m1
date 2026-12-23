@@ -216,6 +216,77 @@ EOT
     "$HOME/.config/sketchybar/herdr-sesiones.sh"
 fi
 
+# --- glow: estilo glamour con la paleta del tema ---
+# glow.yml (~/Library/Preferences/glow/) apunta a este JSON; cada glow nuevo lo lee al arrancar.
+mkdir -p "$HOME/.config/glow"
+cat > "$HOME/.config/glow/tema.json" <<EOT
+{
+  "document": { "block_prefix": "\n", "block_suffix": "\n", "color": "$fg", "margin": 2 },
+  "block_quote": { "indent": 1, "indent_token": "│ ", "color": "$dim", "italic": true },
+  "paragraph": {},
+  "list": { "level_indent": 2 },
+  "heading": { "block_suffix": "\n", "color": "$accent", "bold": true },
+  "h1": { "prefix": " ", "suffix": " ", "color": "$bg", "background_color": "$accent", "bold": true },
+  "h2": { "prefix": "## " },
+  "h3": { "prefix": "### " },
+  "h4": { "prefix": "#### ", "color": "$magenta" },
+  "h5": { "prefix": "##### ", "color": "$magenta" },
+  "h6": { "prefix": "###### ", "color": "$magenta", "bold": false },
+  "text": {},
+  "strikethrough": { "crossed_out": true },
+  "emph": { "italic": true },
+  "strong": { "bold": true, "color": "$yellow" },
+  "hr": { "color": "$dim", "format": "\n────────────────────\n" },
+  "item": { "block_prefix": "• " },
+  "enumeration": { "block_prefix": ". " },
+  "task": { "ticked": "[✓] ", "unticked": "[ ] " },
+  "link": { "color": "$cyan", "underline": true },
+  "link_text": { "color": "$cyan", "bold": true },
+  "image": { "color": "$magenta", "underline": true },
+  "image_text": { "color": "$dim", "format": "Imagen: {{.text}} →" },
+  "code": { "prefix": " ", "suffix": " ", "color": "$green", "background_color": "$bg_alt" },
+  "code_block": {
+    "color": "$fg",
+    "margin": 2,
+    "chroma": {
+      "text": { "color": "$fg" },
+      "error": { "color": "$bg", "background_color": "$red" },
+      "comment": { "color": "$dim", "italic": true },
+      "comment_preproc": { "color": "$cyan" },
+      "keyword": { "color": "$magenta" },
+      "keyword_reserved": { "color": "$magenta" },
+      "keyword_namespace": { "color": "$red" },
+      "keyword_type": { "color": "$cyan" },
+      "operator": { "color": "$cyan" },
+      "punctuation": { "color": "$fg" },
+      "name": { "color": "$fg" },
+      "name_builtin": { "color": "$red" },
+      "name_tag": { "color": "$red" },
+      "name_attribute": { "color": "$yellow" },
+      "name_class": { "color": "$yellow", "bold": true },
+      "name_constant": { "color": "$yellow" },
+      "name_decorator": { "color": "$yellow" },
+      "name_function": { "color": "$blue" },
+      "literal_number": { "color": "$yellow" },
+      "literal_string": { "color": "$green" },
+      "literal_string_escape": { "color": "$cyan" },
+      "generic_deleted": { "color": "$red" },
+      "generic_emph": { "italic": true },
+      "generic_inserted": { "color": "$green" },
+      "generic_strong": { "bold": true },
+      "generic_subheading": { "color": "$dim" },
+      "background": { "background_color": "$bg_alt" }
+    }
+  },
+  "table": {},
+  "definition_list": {},
+  "definition_term": {},
+  "definition_description": { "block_prefix": "\n→ " },
+  "html_block": {},
+  "html_span": {}
+}
+EOT
+
 echo "$theme" > "$HOME/.cache/theme"
 
 # kitty relee config con SIGUSR1 (barato)
