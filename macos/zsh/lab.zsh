@@ -63,9 +63,9 @@ cleartarget() {
     echo "target limpiado"
 }
 
-# ips: muestra LAN, VPN(tun/utun) y target desde la terminal (sin depender de la barra)
+# ips: muestra LAN, VPN(tun/utun), IP publica y target desde la terminal (sin depender de la barra)
 ips() {
-    local iface lan vpn tgt
+    local iface lan vpn tgt pub
     iface=$(route -n get default 2>/dev/null | awk '/interface:/{print $2; exit}')
     lan=$(ipconfig getifaddr "$iface" 2>/dev/null); [ -z "$lan" ] && lan=$(ipconfig getifaddr en0 2>/dev/null)
     echo "LAN:    ${lan:-sin red}  (${iface:-?})"
@@ -74,6 +74,8 @@ ips() {
         case "$ip" in 10.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*) vpn="$ip ($i)"; break;; esac
     done
     echo "VPN:    ${vpn:-disconnected}"
+    pub=$(curl -s4 --max-time 3 https://api.ipify.org 2>/dev/null) || pub=$(curl -s4 --max-time 3 https://icanhazip.com 2>/dev/null)
+    echo "PUB:    ${pub:-sin salida}"
     tgt=$(cat ~/.config/sketchybar/target 2>/dev/null)
     echo "TARGET: ${tgt:-no target}"
 }
